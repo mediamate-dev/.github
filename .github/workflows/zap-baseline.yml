@@ -47,3 +47,15 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           # Fund skal læses af et menneske, ikke stoppe noget.
           fail_action: false
+
+      # Action'en opretter ofte et nyt issue hver uge i stedet for at opdatere det gamle.
+      # Behold kun det nyeste åbne ZAP-issue, og luk de ældre som dubletter.
+      - name: Luk ældre ZAP-issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title \
+            --jq '[.[] | select(.title | test("ZAP"))] | sort_by(.number) | reverse | .[1:] | .[].number' |
+          while read -r n; do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --reason "not planned" --comment "Lukket automatisk: en nyere ZAP-scanning har sit eget issue."
+          done
